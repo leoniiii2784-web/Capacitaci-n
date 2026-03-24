@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Capacitación Primadera</title>
+    <style>
+        :root { --red: #B94E51; --grey: #605F5F; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f4f4; padding: 15px; display: flex; justify-content: center; }
+        .card { max-width: 450px; width: 100%; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 6px solid var(--red); }
+        h2 { text-align: center; color: var(--red); margin-bottom: 15px; font-size: 1.3rem; }
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 0.8rem; color: #444; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        .camera-container { width: 100%; min-height: 220px; background: #000; border-radius: 8px; margin-top: 15px; position: relative; overflow: hidden; }
+        video, img { width: 100%; height: 220px; object-fit: cover; display: block; }
+        .btn-main { background: var(--red); color: white; width: 100%; padding: 16px; border: none; border-radius: 8px; cursor: pointer; margin-top: 20px; font-weight: bold; }
+        .btn-main:disabled { background: #ccc; }
+        .btn-group { display: flex; justify-content: space-between; margin-top: 10px; }
+        .btn-sec { background: var(--grey); color: white; padding: 12px; border: none; border-radius: 8px; width: 48%; font-size: 0.8rem; cursor: pointer; font-weight: bold; }
+        #status { text-align: center; margin-top: 10px; font-size: 0.75rem; color: var(--grey); }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Registro Primadera</h2>
+    
+    <label>Línea / Área</label>
+    <select id="linea">
+        <option value="Vecoplan">Vecoplan</option>
+        <option value="Hacker">Hacker</option>
+        <option value="Cargador">Cargador</option>
+        <option value="Molinos">Molinos</option>
+        <option value="Afilado">Afilado</option>
+        <option value="Secador">Secador</option>
+        <option value="Cocinas">Cocinas</option>
+        <option value="Ferrocontrol SHS">Ferrocontrol SHS</option>
+        <option value="Contiroll">Contiroll</option>
+        <option value="Finalizado">Finalizado</option>
+        <option value="Laminado 1">Laminado 1</option>
+        <option value="Laminado 2">Laminado 2</option>
+    </select>
+
+    <label>Colaborador</label>
+    <input type="text" id="colaborador" placeholder="Nombre completo">
+
+    <label>Instructor</label>
+    <input type="text" id="instructor" placeholder="Nombre del formador">
+
+    <label>Código (Identificación)</label>
+    <input type="text" id="codigo" placeholder="ID (Opcional)">
+
+    <label>Tema / Procedimiento</label>
+    <textarea id="tema" rows="2" placeholder="Instructivo o tema visto"></textarea>
+
+    <label>Tiempo (minutos)</label>
+    <input type="number" id="tiempo" placeholder="Ej: 30">
+
+    <div class="camera-container">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="preview" style="display:none;">
+    </div>
+    
+    <div class="btn-group">
+        <button class="btn-sec" onclick="capturar()">📸 Tomar Foto</button>
+        <button class="btn-sec" onclick="document.getElementById('file').click()">📁 Galería</button>
+    </div>
+    <input type="file" id="file" accept="image/*" style="display:none;" onchange="cargarImagen(event)">
+
+    <button class="btn-main" id="btnEnviar" onclick="enviar()">GUARDAR CAPACITACIÓN</button>
+    <div id="status">Solicitando cámara...</div>
+    <button id="retryCam" style="display:none; width:100%; margin-top:5px; font-size: 10px;" onclick="startCam()">¿Cámara en negro? Reintentar permiso</button>
+</div>
+
+<script>
+    const video = document.getElementById('video');
+    const preview = document.getElementById('preview');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const statusText = document.getElementById('status');
+    const retryCam = document.getElementById('retryCam');
+    let imagenB64 = "";
+
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbzjsG7DtSpNNCW8PNGIal0Ds3L4o2vKNexdtx5bfVKh7lN70ZbNVHkZ88BRNZnhtCPX/exec';
+
+    async function startCam() {
+        statusText.innerText = "Iniciando...";
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: "environment" } 
+            });
+            video.srcObject = stream;
+            video.setAttribute("playsinline", true);
+            video.play();
+            statusText.innerText = "Cámara lista.";
+            retryCam.style.display = "none";
+        } catch (e) {
+            statusText.innerText = "Error: Acceso a cámara denegado.";
+            retryCam.style.display = "block";
+        }
+    }
+
+    function capturar() {
+        const c = document.createElement('canvas');
+        c.width = 640; c.height = 480;
+        c.getContext('2d').drawImage(video, 0, 0, 640, 480);
+        imagenB64 = c.toDataURL('image/jpeg', 0.5);
+        preview.src = imagenB64; preview.style.display = "block"; video.style.display = "none";
+        statusText.innerText = "Foto lista.";
+    }
+
+    function cargarImagen(e) {
+        const r = new FileReader();
+        r.onload = () => { 
+            imagenB64 = r.result; 
+            preview.src = r.result; 
+            preview.style.display = "block"; 
+            video.style.display = "none"; 
+        };
+        r.readAsDataURL(e.target.files[0]);
+    }
+
+    async function enviar() {
+        const payload = {
+            fecha_manual: new Date().toLocaleString('es-CO'),
+            linea: document.getElementById('linea').value,
+            colaborador: document.getElementById('colaborador').value,
+            instructor: document.getElementById('instructor').value,
+            codigo: document.getElementById('codigo').value,
+            tema: document.getElementById('tema').value,
+            duracion_min: document.getElementById('tiempo').value,
+            imagenRaw: imagenB64
+        };
+
+        if(!payload.colaborador || !payload.tema) return alert("Completa los campos.");
+
+        btnEnviar.disabled = true;
+        statusText.innerText = "Enviando registro...";
+
+        try {
+            await fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+            alert("✅ Registro guardado en Primadera.");
+            location.reload();
+        } catch (e) {
+            alert("Error al enviar.");
+            btnEnviar.disabled = false;
+        }
+    }
+
+    window.onload = startCam;
+</script>
+</body>
+</html>
